@@ -351,13 +351,33 @@ ObsidrelAPI is distributed under the MIT License.
 
 For the optional second publishing destination at `https://repo.obsidrel.com/releases`, see [the Reposilite deployment and release guide](docs/SELF_HOSTED_MAVEN.md). Maven Central remains the existing primary distribution channel.
 
-## Experimental visual UI service (consolidation branch)
-The additive `VisualUiService.lookup()` exposes configured screens, advanced HUD overrides and World UI discovery. Use only on the primary thread with a matching experimental Core. `ScreenOpenResult.STARTING` accepts camera setup but does not guarantee eventual client display. The API does not implicitly open an inventory fallback; callers decide, without bypassing authorization. Existing interfaces and API level remain unchanged in this candidate. No published artifact or stable compatibility promise yet. Compile provided/compileOnly; do not shade the API. Plugin-defined resource registration and session lifecycle notification are future work in this block.
+## Visual UI service (revision 4, release candidate)
 
-## Visual UI revision 2 (development)
-Register in-memory screen YAML using `VisualUiService.registerScreens(Plugin, String, ScreenBindings)` on the primary thread. One namespace per enabled Bukkit plugin (lowercase plugin name). Local YAML cannot be overwritten. Use `ui:namespace:key` for owner action/condition callbacks and `{ui:namespace:key}` for placeholders. `ScreenRegistration.close()` revokes the bundle; disabling the owner also removes it. `ScreenLifecycle` callbacks are deferred and only delivered while registered; OPENED is server frame submission, not client acknowledgement. Consumer owns inventory fallback and gameplay authorization. No standalone artifact release yet; no automatic pack asset registration or global action/condition extensions in this revision.
+The optional service is separate from the existing inventory and HUD APIs. It requires a matching Core with the experimental renderer enabled (Paper and Java Edition 1.21.11). API level remains 1. Call on the server primary thread.
 
-Development synchronization: `SourceImportRequest.hudFile()` is also available in this branch, matching Core's managed HUD import output. Existing Pack API documentation is retained.
+```java
+import me.antzbr.obsidrel.api.service.VisualUiService;
 
-## Visual UI revision 3 (development)
-`registerAdvancedHuds`, `registerWorldPages`, `registerUiImages` return revocable `UiResourceRegistration` handles. Native addons can use corresponding `AddonContext` methods (namespace addon-<id>). The PNG source uses qualified IDs namespace__local-id, requires an explicit pack rebuild and respects the shared atlas budget. HUD/world use native YAML; external world action callbacks and fonts are not supported yet. `ScreenOpenResult.fallbackEligible()` classifies immediate unavailability, not authorization denial or asynchronous failure. Admin world panel placement remains unchanged.
+var visual = VisualUiService.lookup()
+        .filter(service -> service.revision() >= 4);
+```
+
+Check the runtime service revision rather than relying on the compile-time REVISION constant. Existing Core versions may not expose this service. Build with the matching candidate API artifact using provided/compileOnly; do not bundle the API. The currently published 1.0.0 artifact must not be assumed to contain these additions. Publication of the candidate requires a new artifact version.
+
+### Screens
+
+Use `screenIds()`, `openScreen(player, id)`, `activeScreen(player)` and `closeScreen(player)`. STARTING is acceptance of camera setup, not proof of display. OPENED is submission of the server frame, not a client acknowledgement. The service does not silently open an inventory fallback. `ScreenOpenResult.fallbackEligible()` identifies immediate unavailability, never permission denial or later asynchronous failure. Consumers retain responsibility for authorization and their inventory fallback.
+
+`registerScreens(owner, yaml, bindings)` registers one in-memory bundle for an enabled Bukkit plugin. IDs use its lowercase plugin name as namespace. Action and condition references use `ui:namespace:key`; placeholders use `{ui:namespace:key}`. Local definitions take precedence, including on reload. Registration is atomic; targets must be within the bundle. The limits are 16 pages per owner, 16 owners and 64 registered pages in total. Native FREE screens support STANDARD (128x64) and WIDE (256x144) when enabled by the server. The frame budget is separate from the shared atlas capacity.
+
+`ScreenRegistration.close()` unregisters the bundle; disabling the owning plugin also removes it. Lifecycle notifications are deferred and only delivered while the registration remains active. Do not rely on receiving CLOSED on unregistration or shutdown.
+
+### HUD, World UI and images
+
+`registerAdvancedHuds`, `registerWorldPages` and `registerUiImages` return revocable `UiResourceRegistration` handles. The corresponding AddonContext methods track native addon registrations automatically, using namespace addon-<id>. Local definition conflicts take precedence. External World pages use native placeholders and conditions; external World action callbacks are not supported. Physical panel placement is still administrator-owned.
+
+Images are qualified as namespace__local-id, with a total ID length of at most 32 characters. Registration rejects collisions with active registered image IDs. Source PNGs must be even-sized, 4..256 x 4..144, at most 256 KiB; 16 per owner and 64 registered in total, also subject to the merged pack's image and glyph limits. Images exceeding 128x64 are automatically tiled for Screen UI only. The administrator explicitly rebuilds, publishes and distributes the pack; registration does not send or rebuild it automatically. Fonts and palettes are installed through pack sources, not registered through a separate public font API.
+
+World UI private rendering is per viewer; it is not a guarantee of confidentiality against client map caching. Test renderer availability and permissions before relying on visual UI in production.
+
+Development synchronization: `SourceImportRequest.hudFile()` matches the Core's managed HUD import output. No change to the API level or published artifact version was made in the audit.
