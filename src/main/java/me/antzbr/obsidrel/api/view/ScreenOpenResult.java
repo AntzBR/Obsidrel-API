@@ -12,6 +12,13 @@ public record ScreenOpenResult(Status status, String details) {
         details = details == null ? "" : details;
     }
 
+    /** Safe immediate fallback candidate. Never bypass permission denial or player state. */
+    public boolean fallbackEligible() {
+        return status == Status.DISABLED || status == Status.UNKNOWN_SCREEN
+            || status == Status.HUD_UNAVAILABLE || status == Status.UNSAFE_POSITION
+            || status == Status.RENDERER_UNAVAILABLE;
+    }
+
     public boolean accepted() {
         return status == Status.OPENED || status == Status.STARTING || status == Status.INVENTORY_FALLBACK;
     }

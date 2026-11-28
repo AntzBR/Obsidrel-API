@@ -47,6 +47,20 @@ public interface AddonContext {
 
     AddonRegistration registerPlaceholder(String id, Function<Player, String> provider);
 
+    /** Native addon registrations use namespace addon-<descriptor id>, released by this context. */
+    default me.antzbr.obsidrel.api.ui.ScreenRegistration registerScreens(String yaml,me.antzbr.obsidrel.api.ui.ScreenBindings bindings){
+        throw new UnsupportedOperationException("Visual UI revision 3 required");
+    }
+    default me.antzbr.obsidrel.api.ui.UiResourceRegistration registerAdvancedHuds(String yaml){
+        throw new UnsupportedOperationException("Visual UI revision 3 required");
+    }
+    default me.antzbr.obsidrel.api.ui.UiResourceRegistration registerWorldPages(String yaml){
+        throw new UnsupportedOperationException("Visual UI revision 3 required");
+    }
+    default me.antzbr.obsidrel.api.ui.UiResourceRegistration registerUiImages(java.util.Map<String,byte[]> pngs){
+        throw new UnsupportedOperationException("Visual UI revision 3 required");
+    }
+
     AddonRegistration registerListener(Listener listener);
 
     AddonRegistration registerTask(BukkitTask task);

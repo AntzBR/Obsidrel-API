@@ -10,12 +10,12 @@ import me.antzbr.obsidrel.api.ui.ScreenRegistration;
 import me.antzbr.obsidrel.api.view.ScreenOpenResult;
 
 /**
- * Opt-in visual UI service, revision 2. Use on the server primary thread.
+ * Opt-in visual UI service, revision 3. Use on the server primary thread.
  * Lookup may be empty on older Core versions. The existing inventory and HUD
  * APIs are unchanged. Server and client capability checks still apply.
  */
 public interface VisualUiService {
-    int REVISION = 2;
+    int REVISION = 3;
 
     static Optional<VisualUiService> lookup() {
         return Optional.ofNullable(Bukkit.getServicesManager().load(VisualUiService.class));
@@ -31,6 +31,21 @@ public interface VisualUiService {
      */
     default ScreenRegistration registerScreens(Plugin owner, String yaml, ScreenBindings bindings) {
         throw new UnsupportedOperationException("Screen registration requires visual UI revision 2");
+    }
+
+    /** Register native Advanced HUD definitions; no automatic pack build. */
+    default me.antzbr.obsidrel.api.ui.UiResourceRegistration registerAdvancedHuds(Plugin owner,String yaml){
+        throw new UnsupportedOperationException("Visual UI revision 3 required");
+    }
+
+    /** Register native world pages. Existing admin panel placement and persistence apply. */
+    default me.antzbr.obsidrel.api.ui.UiResourceRegistration registerWorldPages(Plugin owner,String yaml){
+        throw new UnsupportedOperationException("Visual UI revision 3 required");
+    }
+
+    /** PNGs keyed by local ID; use the returned qualified IDs in HUD/screen YAML. */
+    default me.antzbr.obsidrel.api.ui.UiResourceRegistration registerUiImages(Plugin owner,java.util.Map<String,byte[]> pngs){
+        throw new UnsupportedOperationException("Visual UI revision 3 required");
     }
 
     List<String> screenIds();
