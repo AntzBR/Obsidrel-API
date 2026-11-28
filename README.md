@@ -350,3 +350,6 @@ ObsidrelAPI is distributed under the MIT License.
 ## Self-hosted Maven repository
 
 For the optional second publishing destination at `https://repo.obsidrel.com/releases`, see [the Reposilite deployment and release guide](docs/SELF_HOSTED_MAVEN.md). Maven Central remains the existing primary distribution channel.
+
+## Experimental visual UI service (consolidation branch)
+The additive `VisualUiService.lookup()` exposes configured screens, advanced HUD overrides and World UI discovery. Use only on the primary thread with a matching experimental Core. `ScreenOpenResult.STARTING` accepts camera setup but does not guarantee eventual client display. The API does not implicitly open an inventory fallback; callers decide, without bypassing authorization. Existing interfaces and API level remain unchanged in this candidate. No published artifact or stable compatibility promise yet. Compile provided/compileOnly; do not shade the API. Plugin-defined resource registration and session lifecycle notification are future work in this block.
