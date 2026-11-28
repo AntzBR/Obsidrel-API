@@ -10,12 +10,12 @@ import me.antzbr.obsidrel.api.ui.ScreenRegistration;
 import me.antzbr.obsidrel.api.view.ScreenOpenResult;
 
 /**
- * Opt-in visual UI service, revision 3. Use on the server primary thread.
+ * Opt-in visual UI service, revision 4. Use on the server primary thread.
  * Lookup may be empty on older Core versions. The existing inventory and HUD
  * APIs are unchanged. Server and client capability checks still apply.
  */
 public interface VisualUiService {
-    int REVISION = 3;
+    int REVISION = 4;
 
     static Optional<VisualUiService> lookup() {
         return Optional.ofNullable(Bukkit.getServicesManager().load(VisualUiService.class));
@@ -28,6 +28,8 @@ public interface VisualUiService {
      * Namespace is the lowercase plugin name; all page IDs must use it.
      * Registration is atomic, never overwrites local YAML, and survives Core reload.
      * Call on primary thread. Close the handle to unregister.
+     * Revision 4 supports FREE canvas WIDE (256x144) when enabled by the server;
+     * custom fonts and styles are native YAML fields backed by installed pack assets.
      */
     default ScreenRegistration registerScreens(Plugin owner, String yaml, ScreenBindings bindings) {
         throw new UnsupportedOperationException("Screen registration requires visual UI revision 2");
@@ -43,7 +45,10 @@ public interface VisualUiService {
         throw new UnsupportedOperationException("Visual UI revision 3 required");
     }
 
-    /** PNGs keyed by local ID; use the returned qualified IDs in HUD/screen YAML. */
+    /** PNGs keyed by local ID; use returned qualified IDs in native YAML.
+     * Revision 4: even 4..256 x 4..144, max 256 KiB per PNG, 16 per owner / 64 registered.
+     * Images larger than 128x64 are Screen-only and automatically tiled; exact dimensions required.
+     * Pack build/publication is still an explicit administrator operation. */
     default me.antzbr.obsidrel.api.ui.UiResourceRegistration registerUiImages(Plugin owner,java.util.Map<String,byte[]> pngs){
         throw new UnsupportedOperationException("Visual UI revision 3 required");
     }

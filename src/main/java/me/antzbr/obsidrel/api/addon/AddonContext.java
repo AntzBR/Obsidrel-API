@@ -57,6 +57,7 @@ public interface AddonContext {
     default me.antzbr.obsidrel.api.ui.UiResourceRegistration registerWorldPages(String yaml){
         throw new UnsupportedOperationException("Visual UI revision 3 required");
     }
+    /** Revision 4 supports tiled Screen images up to 256x144; same ownership and explicit pack build. */
     default me.antzbr.obsidrel.api.ui.UiResourceRegistration registerUiImages(java.util.Map<String,byte[]> pngs){
         throw new UnsupportedOperationException("Visual UI revision 3 required");
     }
