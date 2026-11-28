@@ -4,21 +4,34 @@ import java.util.List;
 import java.util.Optional;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+import me.antzbr.obsidrel.api.ui.ScreenBindings;
+import me.antzbr.obsidrel.api.ui.ScreenRegistration;
 import me.antzbr.obsidrel.api.view.ScreenOpenResult;
 
 /**
- * Opt-in visual UI service, revision 1. Use on the server primary thread.
+ * Opt-in visual UI service, revision 2. Use on the server primary thread.
  * Lookup may be empty on older Core versions. The existing inventory and HUD
  * APIs are unchanged. Server and client capability checks still apply.
  */
 public interface VisualUiService {
-    int REVISION = 1;
+    int REVISION = 2;
 
     static Optional<VisualUiService> lookup() {
         return Optional.ofNullable(Bukkit.getServicesManager().load(VisualUiService.class));
     }
 
     default int revision() { return REVISION; }
+
+    /**
+     * Register one in-memory screen bundle owned by an enabled Bukkit plugin.
+     * Namespace is the lowercase plugin name; all page IDs must use it.
+     * Registration is atomic, never overwrites local YAML, and survives Core reload.
+     * Call on primary thread. Close the handle to unregister.
+     */
+    default ScreenRegistration registerScreens(Plugin owner, String yaml, ScreenBindings bindings) {
+        throw new UnsupportedOperationException("Screen registration requires visual UI revision 2");
+    }
 
     List<String> screenIds();
 
