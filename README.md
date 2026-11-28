@@ -356,3 +356,5 @@ The additive `VisualUiService.lookup()` exposes configured screens, advanced HUD
 
 ## Visual UI revision 2 (development)
 Register in-memory screen YAML using `VisualUiService.registerScreens(Plugin, String, ScreenBindings)` on the primary thread. One namespace per enabled Bukkit plugin (lowercase plugin name). Local YAML cannot be overwritten. Use `ui:namespace:key` for owner action/condition callbacks and `{ui:namespace:key}` for placeholders. `ScreenRegistration.close()` revokes the bundle; disabling the owner also removes it. `ScreenLifecycle` callbacks are deferred and only delivered while registered; OPENED is server frame submission, not client acknowledgement. Consumer owns inventory fallback and gameplay authorization. No standalone artifact release yet; no automatic pack asset registration or global action/condition extensions in this revision.
+
+Development synchronization: `SourceImportRequest.hudFile()` is also available in this branch, matching Core's managed HUD import output. Existing Pack API documentation is retained.
