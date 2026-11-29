@@ -15,7 +15,7 @@ import me.antzbr.obsidrel.api.view.ScreenOpenResult;
  * APIs are unchanged. Server and client capability checks still apply.
  */
 public interface VisualUiService {
-    int REVISION = 5;
+    int REVISION = 6;
 
     static Optional<VisualUiService> lookup() {
         return Optional.ofNullable(Bukkit.getServicesManager().load(VisualUiService.class));
