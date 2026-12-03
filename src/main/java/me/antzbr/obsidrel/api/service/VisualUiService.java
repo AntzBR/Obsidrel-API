@@ -10,7 +10,7 @@ import me.antzbr.obsidrel.api.ui.ScreenRegistration;
 import me.antzbr.obsidrel.api.view.ScreenOpenResult;
 
 /**
- * Opt-in visual UI service, revision 5. Use on the server primary thread.
+ * Opt-in visual UI service, revision 6. Use on the server primary thread.
  * Lookup may be empty on older Core versions. The existing inventory and HUD
  * APIs are unchanged. Server and client capability checks still apply.
  */
@@ -28,8 +28,10 @@ public interface VisualUiService {
      * Namespace is the lowercase plugin name; all page IDs must use it.
      * Registration is atomic, never overwrites local YAML, and survives Core reload.
      * Call on primary thread. Close the handle to unregister.
-     * Revision 4 supports FREE canvas WIDE (256x144) when enabled by the server;
-     * custom fonts and styles are native YAML fields backed by installed pack assets.
+     * Revision 4 supports FREE canvas WIDE (256x144); revision 6 supports
+     * LARGE (320x180) and XLARGE (384x216) when enabled by the server.
+     * Admission quotas are configurable in Core and separate from frame limits.
+     * Custom fonts and styles are native YAML fields backed by installed pack assets.
      */
     default ScreenRegistration registerScreens(Plugin owner, String yaml, ScreenBindings bindings) {
         throw new UnsupportedOperationException("Screen registration requires visual UI revision 2");
@@ -46,9 +48,10 @@ public interface VisualUiService {
     }
 
     /** PNGs keyed by local ID; use returned qualified IDs in native YAML.
-     * Revision 5: even 4..384 x 4..216, max 256 KiB per PNG, 16 per owner / 64 registered.
+     * Revision 6 Core: even 4..384 x 4..216, max 256 KiB per PNG,
+     * 40 images per owner, 16 image owners and 64 registered images total.
      * Images larger than 128x64 are Screen-only and automatically tiled; exact dimensions required.
-     * Pack build/publication is still an explicit administrator operation. */
+     * Pack synchronization follows Core configuration; remote publication remains explicit. */
     default me.antzbr.obsidrel.api.ui.UiResourceRegistration registerUiImages(Plugin owner,java.util.Map<String,byte[]> pngs){
         throw new UnsupportedOperationException("Visual UI revision 3 required");
     }

@@ -1,0 +1,44 @@
+name: Validate Obsidrel API
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Configure release Maven version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="3.9.16"
+          curl -fsSL "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/${VERSION}/apache-maven-${VERSION}-bin.tar.gz" -o /tmp/apache-maven.tar.gz
+          sudo tar -xzf /tmp/apache-maven.tar.gz -C /opt
+          echo "/opt/apache-maven-${VERSION}/bin" >> "$GITHUB_PATH"
+      - name: Compile and package without publishing or signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)"
+          python3 scripts/verify-release.py "$VERSION" --source-only
+          mvn -B --no-transfer-progress -Dgpg.skip=true clean verify
+          python3 scripts/verify-release.py "$VERSION"

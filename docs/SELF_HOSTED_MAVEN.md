@@ -54,7 +54,7 @@ Because the POM deliberately sets `maven-deploy-plugin.skip=true`, the publisher
 
 ## Existing releases: bootstrap safely
 
-The current `main` branch has API contract changes not yet released as a new version. **Do not build `main` under an existing version and upload that JAR**; that would create conflicting artifacts under the same Maven coordinates.
+Release 1.1.0 uses a new Maven coordinate version for the additive API contracts. **Do not rebuild and upload an already published version**; that would create conflicting artifacts under the same Maven coordinates.
 
 For historical versions, copy the published `.jar`, `.pom`, `-sources.jar`, and `-javadoc.jar` files from their **exact version on Maven Central**. Verify their checksums and upload them once to Reposilite using a deployment token and Maven's `deploy-file` goal. Do not republish any historical version to Maven Central.
 
@@ -71,7 +71,7 @@ For historical versions, copy the published `.jar`, `.pom`, `-sources.jar`, and 
   <dependency>
     <groupId>io.github.antzbr</groupId>
     <artifactId>ObsidrelAPI</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
     <scope>provided</scope>
   </dependency>
 </dependencies>
