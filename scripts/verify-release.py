@@ -53,7 +53,21 @@ def main():
         require(path.is_file() and path.stat().st_size > 0, f"Missing artifact: {path}")
         with ZipFile(path) as archive:
             require(archive.testzip() is None, f"Corrupt archive: {path}")
-            require(expected in archive.namelist(), f"Missing API entry: {expected}")
+            names = archive.namelist()
+            if path.name.endswith("-javadoc.jar"):
+                # Javadoc may place package pages under a module or documentation
+                # directory. Require the exact package/class suffix, not a fixed root.
+                matches = [name for name in names
+                           if name == expected or name.endswith("/" + expected)]
+                if len(matches) != 1:
+                    candidates = [name for name in names if "VisualUiService" in name]
+                    raise SystemExit(f"Expected one Javadoc page for {expected}; found {matches}; candidates: {candidates[:10]}")
+                page = archive.read(matches[0]).decode("utf-8")
+                require("VisualUiService" in page and "<html" in page.lower(),
+                        f"Invalid Javadoc page: {matches[0]}")
+                print(f"PASS: Javadoc page {matches[0]}")
+            else:
+                require(expected in names, f"Missing API entry: {expected}")
             if path == jar:
                 names = archive.namelist()
                 for class_name in ["service/VisualUiService", "ui/ScreenBindings", "ui/ScreenRegistration", "view/ScreenOpenResult", "importer/SourceImportRequest"]:
