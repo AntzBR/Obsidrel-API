@@ -3,7 +3,7 @@ name: Release Automática de API (Obsidrel)
 on:
   push:
     tags:
-      - '*'
+      - '[0-9]+.[0-9]+.[0-9]+'
 
 env:
   MODULE_ID: "obsidrel" # ID da extensão para as pastas
@@ -31,6 +31,9 @@ jobs:
     steps:
       - name: Checkout do código
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Configurar Java
         uses: actions/setup-java@v4
@@ -62,6 +65,21 @@ jobs:
         run: |
           echo "MAVEN_NAME=$(mvn help:evaluate -Dexpression=project.name -q -DforceStdout)" >> $GITHUB_ENV
           echo "MAVEN_VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)" >> $GITHUB_ENV
+
+      - name: Validate release tag and main ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$GITHUB_REF_NAME" == "$MAVEN_VERSION" ]] || {
+            echo "Release tag must equal the Maven project version." >&2
+            exit 1
+          }
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main || {
+            echo "Release commit must belong to main." >&2
+            exit 1
+          }
+          python3 scripts/verify-release.py "$MAVEN_VERSION" --source-only
 
       - name: Notificar Início (Discord)
         run: |
@@ -95,6 +113,9 @@ jobs:
             --no-transfer-progress \
             -Dgpg.passphrase=${{ secrets.GPG_PASSPHRASE }}
 
+      - name: Verify packaged API artifacts
+        run: python3 scripts/verify-release.py "$MAVEN_VERSION"
+
       # Keep Maven Central deployment untouched. This artifact is consumed by a
       # separate job, so a self-hosted repo outage does not rerun the Central upload.
       - name: Stage artifacts for the Obsidrel Maven repository
@@ -127,9 +148,11 @@ jobs:
 
       - name: Localizar JAR e Processar Metadados
         run: |
-          FILE=$(find target -name "*.jar" ! -name "original-*" | head -n 1)
-          echo "JAR_FILE=$FILE" >> $GITHUB_ENV
-          echo "JAR_NAME=$(basename $FILE)" >> $GITHUB_ENV
+          set -euo pipefail
+          FILE="target/ObsidrelAPI-${MAVEN_VERSION}.jar"
+          test -s "$FILE"
+          echo "JAR_FILE=$FILE" >> "$GITHUB_ENV"
+          echo "JAR_NAME=$(basename "$FILE")" >> "$GITHUB_ENV"
           echo "JAR_HASH=$(sha256sum "$FILE" | cut -d ' ' -f1)" >> $GITHUB_ENV
           echo "JAR_SIZE=$(stat -c%s "$FILE")" >> $GITHUB_ENV
 
@@ -194,8 +217,8 @@ jobs:
           aws s3 cp "${{ env.JAR_FILE }}" "s3://$BUCKET/api/${{ env.MODULE_ID }}/files/${{ env.JAR_NAME }}" --endpoint-url=$ENDPOINT
           
           # Upload dos Manifestos
-          aws s3 cp manifests/latest.json "s3://$BUCKET/api/${{ env.MODULE_ID }}/latest.json" --endpoint-url=$ENDPOINT
           aws s3 cp manifests/${{ github.ref_name }}.json "s3://$BUCKET/api/${{ env.MODULE_ID }}/versions/${{ github.ref_name }}.json" --endpoint-url=$ENDPOINT
+          aws s3 cp manifests/latest.json "s3://$BUCKET/api/${{ env.MODULE_ID }}/latest.json" --endpoint-url=$ENDPOINT
 
       - name: Criar Release no GitHub
         uses: softprops/action-gh-release@v2

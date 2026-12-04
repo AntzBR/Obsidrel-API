@@ -30,6 +30,13 @@ public record SourceImportRequest(
         return runtime.resolve(category + ".yml");
     }
 
+    /** Managed UI HUD output; committed atomically with the imported pack. */
+    public Path hudFile() throws IOException {
+        Path ui = stagingRoot.resolve("ui");
+        Files.createDirectories(ui);
+        return ui.resolve("hud.yml");
+    }
+
     public Path packRoot() throws IOException {
         Path pack = stagingRoot.resolve("pack");
         Files.createDirectories(pack);

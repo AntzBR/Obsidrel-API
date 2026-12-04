@@ -1,11 +1,11 @@
-# ObsidrelAPI 1.0.0
+# ObsidrelAPI 1.1.0
 
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.antzbr/ObsidrelAPI?color=blue&label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.antzbr/ObsidrelAPI)
 [![](https://jitpack.io/v/AntzBR/ObsidrelAPI.svg)](https://jitpack.io/#AntzBR/ObsidrelAPI)
 [![Java Version](https://img.shields.io/badge/Java-21-orange?logo=openjdk)](pom.xml)
 
 
-Public Java API and addon contracts for **Obsidrel 1.0**.
+Public Java API and addon contracts for **Obsidrel**.
 
 ObsidrelAPI is intended for two integration models:
 
@@ -20,7 +20,7 @@ The Obsidrel Core provides the API implementation at runtime. **Do not shade or 
 - Obsidrel API level `1`
 - ObsidrelAPI
 
-API level 1 is the public contract for the Obsidrel 1.0 line.
+API level 1 remains the public platform contract. New optional services require a matching Core runtime.
 
 ## Dependency
 
@@ -30,7 +30,7 @@ API level 1 is the public contract for the Obsidrel 1.0 line.
 <dependency>
     <groupId>io.github.antzbr</groupId>
     <artifactId>ObsidrelAPI</artifactId>
-    <version>VERSION</version>
+    <version>1.1.0</version>
     <scope>provided</scope>
 </dependency>
 ```
@@ -39,7 +39,7 @@ API level 1 is the public contract for the Obsidrel 1.0 line.
 
 ```gradle
 dependencies {
-    compileOnly("io.github.antzbr:ObsidrelAPI:VERSION")
+    compileOnly("io.github.antzbr:ObsidrelAPI:1.1.0")
 }
 ```
 
@@ -316,7 +316,7 @@ The public contract exposes both an API version and an API level.
 import me.antzbr.obsidrel.api.ObsidrelApiVersion;
 
 ObsidrelApiVersion.LEVEL;      // 1
-ObsidrelApiVersion.VERSION;    // 1.0.0-REV-2.0-RELEASE
+ObsidrelApiVersion.VERSION;    // 1.1.0
 
 ObsidrelApiVersion.supports(1);
 ObsidrelApiVersion.require(1);
@@ -350,3 +350,53 @@ ObsidrelAPI is distributed under the MIT License.
 ## Self-hosted Maven repository
 
 For the optional second publishing destination at `https://repo.obsidrel.com/releases`, see [the Reposilite deployment and release guide](docs/SELF_HOSTED_MAVEN.md). Maven Central remains the existing primary distribution channel.
+
+## Visual UI service (revision 6)
+
+The optional service is separate from the existing inventory and HUD APIs. It requires a matching Core with the experimental renderer enabled (Paper and Java Edition 1.21.11). API level remains 1. Call on the server primary thread.
+
+```java
+import me.antzbr.obsidrel.api.service.VisualUiService;
+
+var visual = VisualUiService.lookup()
+        .filter(service -> service.revision() >= 6);
+```
+
+Check the runtime service revision rather than relying on the compile-time REVISION constant. Existing Core versions may not expose this service. Build with ObsidrelAPI 1.1.0 using provided/compileOnly; do not bundle the API. The 1.0.0 artifact and older Core releases must not be assumed to contain these additions. Until the matching Core release is available, use a matching test build. Older service revisions can be supported by explicitly checking the capabilities required by your integration.
+
+### Screens
+
+Use `screenIds()`, `openScreen(player, id)`, `activeScreen(player)` and `closeScreen(player)`. STARTING is acceptance of camera setup, not proof of display. OPENED is submission of the server frame, not a client acknowledgement. The service does not silently open an inventory fallback. `ScreenOpenResult.fallbackEligible()` identifies immediate unavailability, never permission denial or later asynchronous failure. Consumers retain responsibility for authorization and their inventory fallback.
+
+`registerScreens(owner, yaml, bindings)` registers one in-memory bundle for an enabled Bukkit plugin. IDs use its lowercase plugin name as namespace. Action and condition references use `ui:namespace:key`; placeholders use `{ui:namespace:key}`. Local definitions take precedence, including on reload. Registration is atomic; targets must be within the bundle. Core revision 6 uses configurable admission quotas in `interactive-ui.external-limits`:
+
+| Limit | Default | Hard ceiling |
+|---|---:|---:|
+| Pages per owner | 128 | 256 |
+| Total external pages | 1024 | 4096 |
+| Owners | 64 | 128 |
+| YAML bundle (KiB) | 1024 | 2048 |
+| Bindings per type | 512 | 2048 |
+
+These are admission limits, not rendering capacity. Lowered quotas do not evict active bundles solely because they exceed the new limits.
+
+| FREE canvas | Dimensions | Maximum frame glyphs |
+|---|---|---:|
+| STANDARD | 128×64 | 96 |
+| WIDE | 256×144 | 192 |
+| LARGE | 320×180 | 256 |
+| XLARGE | 384×216 | 384 |
+
+WIDE and expanded canvases require the respective Core flags `interactive-ui.wide-enabled` and `interactive-ui.expanded-enabled`. Rebuild and distribute the matching resource pack; GUI scale and viewport may limit the usable canvas. No automatic viewport detection is implied.
+
+`ScreenRegistration.close()` unregisters the bundle; disabling the owning plugin also removes it. Lifecycle notifications are deferred and only delivered while the registration remains active. Do not rely on receiving CLOSED on unregistration or shutdown.
+
+### HUD, World UI and images
+
+`registerAdvancedHuds`, `registerWorldPages` and `registerUiImages` return revocable `UiResourceRegistration` handles. The corresponding AddonContext methods track native addon registrations automatically, using namespace addon-<id>. Local definition conflicts take precedence. External World pages use native placeholders and conditions; external World action callbacks are not supported. Physical panel placement is still administrator-owned.
+
+Images are qualified as namespace__local-id, with a total ID length of at most 32 characters. Registration rejects collisions with active registered image IDs. Source PNGs must be even-sized, 4..384 x 4..216, at most 256 KiB; up to 40 images per owner, 16 image owners and 64 registered images in total, also subject to the merged pack's image and glyph limits. Images exceeding 128x64 are automatically tiled for Screen UI only. The administrator is responsible for the matching pack build, publication and delivery. Core may schedule a build for late registrations when the configured SELF_HOST automatic build policy is enabled; this does not automatically publish to a remote provider. Fonts and palettes are installed through pack sources, not registered through a separate public font API.
+
+World UI private rendering is per viewer; it is not a guarantee of confidentiality against client map caching. Test renderer availability and permissions before relying on visual UI in production.
+
+`SourceImportRequest.hudFile()` exposes the Core's managed HUD import output. API level remains 1; the artifact version is 1.1.0.
